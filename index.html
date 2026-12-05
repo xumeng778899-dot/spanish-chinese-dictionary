@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#174a3a">
+<link rel="manifest" href="manifest.json">
+<title>中西班牙语离线翻译助手</title>
+<style>
+:root{--green:#174a3a;--bg:#f4f7f5;--card:#fff;--muted:#66756d;--line:#dce5df}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans SC",sans-serif;background:var(--bg);color:#18231d}
+header{background:var(--green);color:white;padding:18px 16px 14px}header h1{font-size:20px;margin:0 0 5px}header p{font-size:12px;margin:0;opacity:.85}
+nav{display:flex;gap:7px;padding:10px;overflow:auto;background:white;position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 13px;background:#edf2ee;color:#254236;font-size:13px}
+nav button.active{background:var(--green);color:white}
+main{padding:13px;max-width:850px;margin:auto}.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #173b2510}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:12px 0 7px}
+label{display:block;font-size:12px;color:var(--muted);margin:9px 0 5px}
+input,textarea,select{width:100%;border:1px solid #cbd8d0;border-radius:9px;padding:11px;font:inherit;background:white;color:#18231d}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+button.primary,button.secondary,button.danger{border:0;border-radius:9px;padding:11px 13px;font-size:14px}
+.primary{background:var(--green);color:white}.secondary{background:#eaf1ec;color:#174a3a}.danger{background:#fff0ed;color:#a33120}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+.small{font-size:12px;color:var(--muted);line-height:1.6}.status{padding:9px 11px;border-radius:9px;background:#edf5ef;color:#28563d;font-size:12px;margin:8px 0}
+.result{border-top:1px solid var(--line);padding:11px 0}.result strong{font-size:15px}.tag{display:inline-block;background:#edf3ef;color:#345744;padding:3px 7px;border-radius:6px;font-size:11px;margin:3px 3px 0 0}
+.empty{color:var(--muted);font-size:13px;padding:15px 0;text-align:center}
+.stat{font-size:24px;font-weight:700;color:var(--green)}.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>中西班牙语离线翻译助手</h1><p>单词库与句子库独立管理 · 本地保存 · 支持断网查询</p></header>
+<nav>
+<button class="active" data-tab="lookup">查询</button><button data-tab="words">单词库</button><button data-tab="sentences">句子库</button><button data-tab="translate">ChatGPT翻译</button><button data-tab="backup">备份/设置</button>
+</nav>
+<main>
+<section id="lookup" class="panel active">
+ <div class="card"><h2>快速查询</h2>
+  <input id="q" placeholder="输入中文或西班牙语单词、句子…" autocomplete="off">
+  <div class="row" style="margin-top:8px"><select id="scope"><option value="all">单词 + 句子</option><option value="words">只查单词库</option><option value="sentences">只查句子库</option></select><button class="primary" id="searchBtn">查询</button></div>
+  <div id="results"></div>
+ </div>
+ <div class="card"><h2>本地词库状态</h2><div class="row"><div><div class="stat" id="wordCount">0</div><div class="small">单词条目</div></div><div><div class="stat" id="sentenceCount">0</div><div class="small">句子条目</div></div></div><div class="status" id="netStatus">正在检测网络状态…</div><p class="small">断网时可以检索已经保存的单词和句子。未收录的新句子不能在没有本地翻译模型的情况下进行智能翻译。</p></div>
+</section>
+
+<section id="words" class="panel">
+ <div class="card"><h2>新增 / 编辑单词</h2><input type="hidden" id="wordId">
+ <label>西班牙语</label><input id="wEs" placeholder="例如：Hormigón armado">
+ <label>中文</label><input id="wZh" placeholder="例如：钢筋混凝土">
+ <div class="row"><div><label>词性</label><input id="wPos" placeholder="名词"></div><div><label>专业分类</label><select id="wCat"><option>建筑工程</option><option>施工管理</option><option>建筑材料</option><option>机械设备</option><option>水电工程</option><option>医学-人体器官</option><option>医学-疾病症状</option><option>医学-药品检查</option><option>医院沟通</option><option>日常商务</option><option>其他</option></select></div></div>
+ <label>西班牙语解释</label><textarea id="wDef" placeholder="简要专业解释"></textarea>
+ <label>例句（西班牙语）</label><textarea id="wEx" placeholder="例句"></textarea>
+ <label>例句中文</label><textarea id="wExZh" placeholder="例句翻译"></textarea>
+ <label>地区 / 同义词 / 备注</label><input id="wNote" placeholder="例如：拉美常用；同义词：Concreto reforzado">
+ <div class="actions"><button class="primary" id="saveWord">保存单词</button><button class="secondary" id="clearWord">清空</button></div></div>
+ <div class="card"><h2>单词库管理</h2><input id="wordFilter" placeholder="筛选单词…" /><div id="wordList"></div></div>
+</section>
+
+<section id="sentences" class="panel">
+ <div class="card"><h2>新增 / 编辑句子</h2><input type="hidden" id="sentenceId">
+ <label>西班牙语原句</label><textarea id="sEs" placeholder="输入完整西班牙语句子"></textarea>
+ <label>中文翻译</label><textarea id="sZh" placeholder="输入中文翻译"></textarea>
+ <div class="row"><div><label>专业分类</label><select id="sCat"><option>工程施工</option><option>工程管理</option><option>材料采购</option><option>机械水电</option><option>医学问诊</option><option>疾病症状</option><option>检查及治疗</option><option>日常生活</option><option>商务沟通</option><option>其他</option></select></div><div><label>使用场景</label><input id="sScene" placeholder="例如：现场协调"></div></div>
+ <label>关键词（用逗号分隔）</label><input id="sKeywords" placeholder="planos, construcción, aprobar">
+ <label>翻译说明 / 地区用法</label><textarea id="sNote" placeholder="语气、尼加拉瓜/拉美表达差异等"></textarea>
+ <div class="actions"><button class="primary" id="saveSentence">保存句子</button><button class="secondary" id="clearSentence">清空</button></div></div>
+ <div class="card"><h2>句子库管理</h2><input id="sentenceFilter" placeholder="筛选句子…" /><div id="sentenceList"></div></div>
+</section>
+
+<section id="translate" class="panel">
+ <div class="card"><h2>联网时使用 ChatGPT 翻译</h2>
+ <p class="small">本工具不内置 ChatGPT 云端模型。点击下方按钮会生成提示词并打开 ChatGPT；翻译完成后，把结果复制回来保存到对应数据库。</p>
+ <label>翻译方向</label><select id="tDirection"><option>西班牙语 → 中文</option><option>中文 → 西班牙语（尼加拉瓜/拉美用法）</option></select>
+ <label>内容</label><textarea id="tInput" placeholder="粘贴单词、短语或整句话"></textarea>
+ <div class="actions"><button class="primary" id="makePrompt">生成 ChatGPT 提示词</button><button class="secondary" id="openGPT">打开 ChatGPT</button></div>
+ <label>生成的提示词（复制到 ChatGPT）</label><textarea id="tPrompt" readonly></textarea>
+ </div>
+ <div class="card"><h2>把翻译结果保存到本地</h2>
+ <label>内容类型</label><select id="tType"><option value="sentence">保存为句子</option><option value="word">保存为单词</option></select>
+ <p class="small">请将 ChatGPT 返回的原文、译文和说明分别填入下面字段。保存后会写入对应的独立数据库，并自动生成本地备份快照。</p>
+ <div id="saveAsSentence"><label>西班牙语句子</label><textarea id="tEsS"></textarea><label>中文翻译</label><textarea id="tZhS"></textarea><label>分类</label><select id="tCatS"><option>工程施工</option><option>工程管理</option><option>医学问诊</option><option>疾病症状</option><option>日常生活</option><option>商务沟通</option><option>其他</option></select></div>
+ <div id="saveAsWord" class="hidden"><label>西班牙语单词</label><input id="tEsW"><label>中文</label><input id="tZhW"><label>专业解释</label><textarea id="tDefW"></textarea><label>分类</label><select id="tCatW"><option>建筑工程</option><option>施工管理</option><option>医学-疾病症状</option><option>医学-药品检查</option><option>其他</option></select></div>
+ <button class="primary" style="width:100%;margin-top:12px" id="saveTranslation">保存翻译结果</button>
+ </div>
+</section>
+
+<section id="backup" class="panel">
+ <div class="card"><h2>本地数据与备份</h2><div class="status">数据保存在当前浏览器的 IndexedDB 本地数据库中，不会自动上传云端。</div>
+ <p class="small">每次新增或修改内容时，应用会在本地建立一份自动备份快照。快照也保存在手机浏览器数据中，因此仍建议定期导出 JSON 文件到手机文件夹或电脑，防止清理浏览器数据、卸载应用或设备损坏造成数据丢失。</p>
+ <div class="row"><button class="primary" id="exportBtn">导出完整备份 JSON</button><button class="secondary" id="exportCSV">导出 CSV（单词）</button></div>
+ <label>从 JSON 备份恢复</label><input type="file" id="importFile" accept=".json,application/json">
+ <label>自动备份快照</label><div id="backupList"></div>
+ <button class="danger" id="clearAll" style="width:100%;margin-top:12px">删除全部本地数据</button>
+ </div>
+ <div class="card"><h2>安装到华为手机</h2><ol class="small"><li>将本 ZIP 解压到电脑或可访问的网页托管空间。</li><li>通过支持 HTTPS 的静态网页托管地址打开 index.html 所在目录（Service Worker/PWA 安装需要 HTTPS 或 localhost）。</li><li>华为手机用浏览器打开该网址，选择浏览器菜单中的“添加到桌面”或“安装应用”。</li><li>首次打开后等待缓存完成；之后可开启飞行模式测试离线查询。</li><li>首次请先导入词库 JSON；后续新增内容会自动写入本地数据库。</li></ol><p class="small"><b>重要：</b>直接从“文件管理”打开 HTML 文件通常无法启用 PWA 安装和 Service Worker。建议用 HTTPS 静态托管；应用数据仍保存在手机本地。</p></div>
+</section>
+</main>
+<footer>V1.0 · 本地优先 · 单词库与句子库分开存储</footer>
+<script>
+const DB='es_zh_offline_v1', VERSION=1; let db;
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{const d=r.result; if(!d.objectStoreNames.contains('words')){const s=d.createObjectStore('words',{keyPath:'id',autoIncrement:true});s.createIndex('es','es',{unique:false});s.createIndex('zh','zh',{unique:false})}if(!d.objectStoreNames.contains('sentences')){const s=d.createObjectStore('sentences',{keyPath:'id',autoIncrement:true});s.createIndex('es','es',{unique:false});s.createIndex('zh','zh',{unique:false})}if(!d.objectStoreNames.contains('backups'))d.createObjectStore('backups',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function req(store,mode,fn){return new Promise((resolve,reject)=>{const tx=db.transaction(store,mode),s=tx.objectStore(store);let r;try{r=fn(s)}catch(e){reject(e);return}tx.oncomplete=()=>resolve(r?.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+const all=store=>new Promise((resolve,reject)=>{const tx=db.transaction(store),r=tx.objectStore(store).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+const put=(store,obj)=>req(store,'readwrite',s=>s.put(obj));
+const del=(store,id)=>req(store,'readwrite',s=>s.delete(id));
+const norm=s=>(s||'').toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function snapshot(){const data={app:DB,createdAt:new Date().toISOString(),words:await all('words'),sentences:await all('sentences')};await put('backups',data);renderBackups()}
+async function counts(){ $('wordCount').textContent=(await all('words')).length;$('sentenceCount').textContent=(await all('sentences')).length}
+function showTab(tab){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+async function uniqueCheck(store,es,zh,ignore){const rows=await all(store);return rows.find(x=>x.id!==ignore&&(norm(x.es)===norm(es)||norm(x.zh)===norm(zh)))}
+async function saveWord(){const obj={id:$('wordId').value?Number($('wordId').value):undefined,es:$('wEs').value.trim(),zh:$('wZh').value.trim(),pos:$('wPos').value,category:$('wCat').value,definition:$('wDef').value,example:$('wEx').value,exampleZh:$('wExZh').value,note:$('wNote').value,updatedAt:new Date().toISOString()};if(!obj.es||!obj.zh)return alert('请填写西班牙语和中文');if(await uniqueCheck('words',obj.es,obj.zh,obj.id))return alert('发现相同西班牙语或中文词条，请检查单词库，避免重复。');await put('words',obj);clearWord();await snapshot();await refresh();alert('单词已保存到独立单词库。')}
+function clearWord(){['wordId','wEs','wZh','wPos','wDef','wEx','wExZh','wNote'].forEach(x=>$(x).value='')}
+async function saveSentence(){const obj={id:$('sentenceId').value?Number($('sentenceId').value):undefined,es:$('sEs').value.trim(),zh:$('sZh').value.trim(),category:$('sCat').value,scene:$('sScene').value,keywords:$('sKeywords').value,note:$('sNote').value,updatedAt:new Date().toISOString()};if(!obj.es||!obj.zh)return alert('请填写西班牙语句子和中文翻译');if(await uniqueCheck('sentences',obj.es,obj.zh,obj.id))return alert('发现相同句子或译文，请检查句子库，避免重复。');await put('sentences',obj);clearSentence();await snapshot();await refresh();alert('句子已保存到独立句子库。')}
+function clearSentence(){['sentenceId','sEs','sZh','sScene','sKeywords','sNote'].forEach(x=>$(x).value='')}
+$('saveWord').onclick=saveWord;$('clearWord').onclick=clearWord;$('saveSentence').onclick=saveSentence;$('clearSentence').onclick=clearSentence;
+async function renderList(store,container,filter){const rows=(await all(store)).sort((a,b)=>(b.id||0)-(a.id||0));const q=norm(filter);const found=rows.filter(x=>!q||norm([x.es,x.zh,x.category,x.note,x.definition,x.keywords].join(' ')).includes(q));$(container).innerHTML=found.length?found.slice(0,150).map(x=>`<div class="result"><strong>${esc(x.es)}</strong><div>${esc(x.zh)}</div><span class="tag">${esc(x.category||'')}</span>${x.note?`<p class="small">${esc(x.note)}</p>`:''}<div class="actions"><button class="secondary" onclick="editItem('${store}',${x.id})">编辑</button><button class="danger" onclick="removeItem('${store}',${x.id})">删除</button></div></div>`).join(''):'<div class="empty">没有找到记录</div>'}
+window.editItem=async(store,id)=>{const x=(await all(store)).find(a=>a.id===id);if(!x)return;if(store==='words'){showTab('words');$('wordId').value=x.id;$('wEs').value=x.es;$('wZh').value=x.zh;$('wPos').value=x.pos||'';$('wCat').value=x.category||'其他';$('wDef').value=x.definition||'';$('wEx').value=x.example||'';$('wExZh').value=x.exampleZh||'';$('wNote').value=x.note||'';window.scrollTo(0,0)}else{showTab('sentences');$('sentenceId').value=x.id;$('sEs').value=x.es;$('sZh').value=x.zh;$('sCat').value=x.category||'其他';$('sScene').value=x.scene||'';$('sKeywords').value=x.keywords||'';$('sNote').value=x.note||'';window.scrollTo(0,0)}};
+window.removeItem=async(store,id)=>{if(confirm('确定删除这条记录吗？')){await del(store,id);await snapshot();await refresh()}};
+async function refresh(){await counts();await renderList('words','wordList',$('wordFilter').value);await renderList('sentences','sentenceList',$('sentenceFilter').value)}
+$('wordFilter').oninput=()=>renderList('words','wordList',$('wordFilter').value);$('sentenceFilter').oninput=()=>renderList('sentences','sentenceList',$('sentenceFilter').value);
+async function search(){const q=norm($('q').value),scope=$('scope').value;if(!q)return;let out='';for(const store of (scope==='all'?['words','sentences']:[scope])){const rows=await all(store);const hits=rows.filter(x=>norm([x.es,x.zh,x.category,x.definition,x.note,x.keywords].join(' ')).includes(q)).slice(0,30);for(const x of hits){out+=`<div class="result"><strong>${esc(x.es)}</strong><div>${esc(x.zh)}</div><span class="tag">${store==='words'?'单词库':'句子库'}</span><span class="tag">${esc(x.category||'')}</span>${x.definition?`<p class="small">${esc(x.definition)}</p>`:''}${x.example?`<p class="small">${esc(x.example)}<br>${esc(x.exampleZh||'')}</p>`:''}${x.note?`<p class="small">${esc(x.note)}</p>`:''}</div>`}}$('results').innerHTML=out||'<div class="empty">本地数据库没有找到匹配内容。联网时可翻译后保存。</div>'}
+$('searchBtn').onclick=search;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+function updateNet(){$('netStatus').textContent=navigator.onLine?'当前联网：可以打开 ChatGPT 进行新内容翻译。':'当前离线：可以查询本地已保存的单词和句子。'}window.addEventListener('online',updateNet);window.addEventListener('offline',updateNet);
+$('makePrompt').onclick=()=>{const direction=$('tDirection').value,text=$('tInput').value.trim();if(!text)return alert('请先输入待翻译内容');$('tPrompt').value=`请将以下内容进行专业、准确的${direction}。优先采用西班牙皇家学院规范，同时标注尼加拉瓜/拉美常用表达。若为工程内容，请使用建筑施工、材料、设备和工程管理专业术语；若为医学内容，请准确区分症状、疾病、检查和药品名称。保留原文，并给出自然译文、关键词解释、必要的地区差异。不要擅自添加原文没有的信息。\n\n待翻译内容：\n${text}`;$('tPrompt').select();};
+$('openGPT').onclick=()=>window.open('https://chatgpt.com/','_blank','noopener');
+$('tType').onchange=()=>{$('saveAsSentence').classList.toggle('hidden',$('tType').value!=='sentence');$('saveAsWord').classList.toggle('hidden',$('tType').value!=='word')};
+$('saveTranslation').onclick=async()=>{if($('tType').value==='sentence'){const obj={es:$('tEsS').value.trim(),zh:$('tZhS').value.trim(),category:$('tCatS').value,scene:'ChatGPT翻译收录',keywords:'',note:'由联网翻译后手动确认收录',updatedAt:new Date().toISOString()};if(!obj.es||!obj.zh)return alert('请填写西班牙语和中文翻译');if(await uniqueCheck('sentences',obj.es,obj.zh))return alert('句子库已有相同或相近记录，请先检查。');await put('sentences',obj)}else{const obj={es:$('tEsW').value.trim(),zh:$('tZhW').value.trim(),definition:$('tDefW').value,category:$('tCatW').value,note:'由联网翻译后手动确认收录',updatedAt:new Date().toISOString()};if(!obj.es||!obj.zh)return alert('请填写西班牙语和中文');if(await uniqueCheck('words',obj.es,obj.zh))return alert('单词库已有相同记录，请先检查。');await put('words',obj)}await snapshot();await refresh();alert('已保存到对应数据库，并生成本地自动备份快照。')};
+async function exportData(){const data={app:DB,version:1,exportedAt:new Date().toISOString(),words:await all('words'),sentences:await all('sentences')};download('es-zh-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,2),'application/json')}
+function download(name,data,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('exportBtn').onclick=exportData;
+$('exportCSV').onclick=async()=>{const rows=await all('words'),head=['西班牙语','中文','词性','分类','解释','例句','例句中文','备注'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\ufeff'+[head,...rows.map(x=>[x.es,x.zh,x.pos,x.category,x.definition,x.example,x.exampleZh,x.note])].map(r=>r.map(q).join(',')).join('\r\n');download('words.csv',csv,'text/csv;charset=utf-8')};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());for(const x of (d.words||[])){delete x.id;await put('words',x)}for(const x of (d.sentences||[])){delete x.id;await put('sentences',x)}await snapshot();await refresh();alert('导入完成。')}catch(err){alert('文件格式不正确，无法导入。')}e.target.value=''};
+async function renderBackups(){const b=(await all('backups')).sort((a,b)=>b.id-a.id).slice(0,12);$('backupList').innerHTML=b.length?b.map(x=>`<div class="result"><span>${esc(new Date(x.createdAt).toLocaleString())}</span><div class="small">${(x.words||[]).length} 个单词 · ${(x.sentences||[]).length} 条句子</div><button class="secondary" onclick="restoreBackup(${x.id})">恢复此快照</button></div>`).join(''):'<div class="empty">还没有自动备份</div>'}
+window.restoreBackup=async id=>{if(!confirm('恢复会覆盖当前单词库和句子库，建议先导出当前数据。继续吗？'))return;const b=(await all('backups')).find(x=>x.id===id);if(!b)return;for(const s of ['words','sentences']){await req(s,'readwrite',st=>st.clear());for(const x of (b[s]||[])){const y={...x};delete y.id;await put(s,y)}}await refresh();alert('恢复完成。')};
+$('clearAll').onclick=async()=>{if(!confirm('确定删除所有单词、句子和备份吗？此操作不可撤销。'))return;for(const s of ['words','sentences','backups'])await req(s,'readwrite',st=>st.clear());await refresh();await renderBackups();alert('本地数据已清空。')};
+(async()=>{db=await openDB();updateNet();await refresh();await renderBackups();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});})();
+</script>
+</body></html>

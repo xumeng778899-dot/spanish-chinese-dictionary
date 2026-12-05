@@ -1,0 +1,9 @@
+{
+  "name": "中西班牙语离线翻译助手",
+  "short_name": "中西词典",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#174a3a",
+  "icons": []
+}
